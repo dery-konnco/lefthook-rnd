@@ -1,0 +1,55 @@
+# ============================================================================
+#  Lefthook — Go service (REPO TERPISAH, tanpa Node sama sekali)
+#  Frontend (web+mobile) ada di repo lain (NX monorepo).
+#
+#  CATATAN: perintah STAND-IN untuk demo. Ganti ke PRODUKSI (komentar tiap job).
+# ============================================================================
+min_version: "2.1.0"
+assert_lefthook_installed: true
+output:
+  - meta
+  - summary
+  - failure
+colors: true
+
+pre-commit:
+  parallel: true
+  skip:
+    - merge
+    - rebase
+    - run: test -n "$CI"
+  jobs:
+    # PRODUKSI: gofmt -w {staged_files}  +  go vet ./...
+    - name: fmt-vet
+      glob: "*.go"
+      run: |
+        bad=0
+        for f in {staged_files}; do
+          grep -nE ' +$' "$f" >/dev/null 2>&1 && { echo "gofmt(sim): $f trailing whitespace"; bad=1; }
+          grep -nF 'fmt.Println(' "$f" >/dev/null 2>&1 && { echo "go vet(sim): $f pakai fmt.Println"; bad=1; }
+        done
+        exit $bad
+      stage_fixed: true
+      tags: [go]
+
+# commit-msg pakai SHELL (bukan commitlint) — repo Go tidak boleh butuh Node.
+commit-msg:
+  jobs:
+    - name: conventional-commit
+      run: bash .lefthook/commit-msg-conventional.sh {1}
+
+pre-push:
+  parallel: true
+  skip:
+    - run: test -n "$CI"
+  jobs:
+    # PRODUKSI: go test -race ./...
+    - name: test
+      run: |
+        echo "go test -race(sim) OK"
+      tags: [test]
+    # PRODUKSI: golangci-lint run ./...
+    - name: lint
+      run: |
+        echo "golangci-lint(sim) OK"
+      tags: [lint]

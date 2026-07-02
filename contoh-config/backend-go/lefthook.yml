@@ -1,0 +1,85 @@
+# ============================================================================
+#  Lefthook — Backend (Go)  ·  config tingkat expert
+#  Prinsip:
+#   - pre-commit RINGAN & cepat (hanya file staged) → tidak mengganggu alur
+#   - tugas BERAT (lint penuh, test -race, vuln scan) di pre-push
+#   - TANPA Node sama sekali (commit-msg divalidasi pakai shell, bukan commitlint)
+#   - aman di CI (hooks di-skip; CI punya pipeline sendiri)
+# ============================================================================
+
+# Gagal cepat bila versi lefthook developer terlalu tua (hindari "kok beda di mesinku").
+min_version: "2.1.0"
+
+# Pastikan hooks benar-benar ter-install; kalau tidak, ingatkan (bukan diam-diam skip).
+assert_lefthook_installed: true
+
+# Output ringkas: tampilkan ringkasan & kegagalan, sembunyikan noise saat sukses.
+output:
+  - meta
+  - summary
+  - failure
+  - execution_info
+
+colors: true
+
+# ----------------------------------------------------------------------------
+pre-commit:
+  parallel: true
+  # Jangan jalan saat merge/rebase (file staged tidak representatif) & saat CI.
+  skip:
+    - merge
+    - rebase
+    - run: test -n "$CI"
+  jobs:
+    # --- Grup FORMAT: dijalankan berurutan (piped) supaya gofmt lalu goimports
+    #     tidak saling menimpa; hasilnya di-stage ulang otomatis. ---
+    - name: format
+      glob: "*.go"
+      group:
+        piped: true
+        jobs:
+          - name: gofmt
+            run: gofmt -w {staged_files}
+            stage_fixed: true
+          - name: goimports
+            # goimports opsional; kalau belum terpasang, jadikan warning lembut.
+            run: goimports -w {staged_files}
+            stage_fixed: true
+            fail_text: "goimports tidak ada? pasang: go install golang.org/x/tools/cmd/goimports@latest"
+
+    # --- go vet cepat pada paket; bila mulai lambat, pindahkan ke pre-push. ---
+    - name: vet
+      glob: "*.go"
+      run: go vet ./...
+      tags: [correctness]
+
+# ----------------------------------------------------------------------------
+# Validasi Conventional Commits TANPA Node — pakai script shell (lihat file di bawah).
+commit-msg:
+  jobs:
+    - name: conventional-commit
+      # {1} = path file pesan commit yang diberikan git ke hook commit-msg
+      run: bash .lefthook/commit-msg-conventional.sh {1}
+
+# ----------------------------------------------------------------------------
+# Tugas berat: hanya sebelum push, dan di-skip di CI.
+pre-push:
+  parallel: true
+  skip:
+    - run: test -n "$CI"
+  jobs:
+    - name: lint
+      run: golangci-lint run ./...
+      tags: [lint]
+      fail_text: "golangci-lint gagal — jalankan `golangci-lint run` untuk detail."
+
+    - name: test
+      run: go test -race -count=1 ./...
+      tags: [test]
+
+    # Pemindaian kerentanan; ditandai tag agar bisa di-skip cepat bila perlu:
+    #   LEFTHOOK_EXCLUDE=security git push
+    - name: govulncheck
+      run: govulncheck ./...
+      tags: [security]
+      fail_text: "govulncheck menemukan kerentanan (atau belum terpasang: `go install golang.org/x/vuln/cmd/govulncheck@latest`)."

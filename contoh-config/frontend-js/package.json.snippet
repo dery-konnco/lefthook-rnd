@@ -1,0 +1,16 @@
+// Migrasi Husky -> Lefthook di repo FE:
+//   1) ganti script "prepare"
+//   2) hapus "husky" dari devDependencies, tambah "lefthook"
+//   3) rm -rf .husky && git config --unset core.hooksPath
+//   4) pnpm install   (memicu "prepare" -> lefthook install otomatis)
+{
+  "scripts": {
+    "prepare": "lefthook install"
+  },
+  "devDependencies": {
+    "lefthook": "^2.1.9",
+    "@commitlint/cli": "^19.0.0",
+    "@commitlint/config-conventional": "^19.0.0"
+    // "husky": DIHAPUS
+  }
+}

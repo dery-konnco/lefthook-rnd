@@ -1,0 +1,64 @@
+# ============================================================================
+#  Lefthook — Frontend (JS)  ·  config tingkat expert
+#  Prinsip sama: pre-commit ringan (file staged), berat di pre-push, aman di CI.
+#  Filter staged-files & re-stage otomatis sudah bawaan (tanpa tool lint-staged terpisah).
+# ============================================================================
+min_version: "2.1.0"
+assert_lefthook_installed: true
+
+output:
+  - meta
+  - summary
+  - failure
+  - execution_info
+
+colors: true
+
+# ----------------------------------------------------------------------------
+pre-commit:
+  parallel: true
+  skip:
+    - merge
+    - rebase
+    - run: test -n "$CI"
+  jobs:
+    # eslint & prettier jalan paralel; keduanya memperbaiki lalu re-stage otomatis.
+    - name: eslint
+      glob: "*.{js,jsx,ts,tsx}"
+      run: pnpm eslint --fix --no-warn-ignored {staged_files}
+      stage_fixed: true
+      tags: [lint]
+
+    - name: prettier
+      glob: "*.{js,jsx,ts,tsx,json,md,css,scss,yml,yaml}"
+      run: pnpm prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+      tags: [format]
+
+# ----------------------------------------------------------------------------
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: pnpm commitlint --edit {1}
+
+# ----------------------------------------------------------------------------
+pre-push:
+  parallel: true
+  skip:
+    - run: test -n "$CI"
+  jobs:
+    # Type-check seluruh proyek (mahal → memang tempatnya di pre-push).
+    - name: typecheck
+      run: pnpm tsc --noEmit
+      tags: [types]
+      fail_text: "Type error — jalankan `pnpm tsc --noEmit` untuk detail."
+
+    # Replikasi hook Husky lama.
+    - name: syncpack
+      run: pnpm syncpack list-mismatches
+      tags: [deps]
+      fail_text: "Versi dependency tidak sinkron antar workspace. Perbaiki dgn `pnpm syncpack fix-mismatches`."
+
+    - name: test
+      run: pnpm test --run
+      tags: [test]

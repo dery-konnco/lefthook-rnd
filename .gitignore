@@ -1,0 +1,13 @@
+# dependencies
+node_modules/
+# build & cache
+dist/
+.nx/cache
+.nx/workspace-data
+tmp/
+# lefthook override lokal per-developer
+lefthook-local.yml
+# Go
+**/bin/
+# OS
+.DS_Store

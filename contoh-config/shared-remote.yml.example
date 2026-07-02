@@ -1,0 +1,25 @@
+# ============================================================================
+#  Pola ORGANISASI: satu sumber kebenaran untuk aturan hooks lintas repo.
+#  Simpan aturan bersama di repo terpisah (mis. github.com/org/dev-standards),
+#  lalu tiap repo cukup mereferensikannya. Ganti versi di satu tempat = semua ikut.
+# ============================================================================
+
+# --- Opsi A: extends (file lokal / path) ---
+# extends:
+#   - ./.config/lefthook-base.yml
+
+# --- Opsi B: remotes (repo git bersama) ---
+remotes:
+  - git_url: https://github.com/org/dev-standards
+    ref: v1                      # pin ke tag/branch supaya reproducible
+    refetch: true
+    refetch_frequency: 24h
+    configs:
+      - lefthook/go.yml          # aturan khusus Go
+      # - lefthook/js.yml        # untuk repo FE, pilih ini
+
+# Repo tetap boleh menambah/override job lokal di bawah baris ini.
+pre-commit:
+  jobs:
+    - name: repo-specific-check
+      run: echo "aturan tambahan khusus repo ini"

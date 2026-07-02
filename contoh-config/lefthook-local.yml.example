@@ -1,0 +1,20 @@
+# ============================================================================
+#  lefthook-local.yml  —  override PRIBADI tiap developer
+#  Taruh di root repo, TAMBAHKAN ke .gitignore (jangan di-commit).
+#  Berguna saat sebuah tool belum terpasang di mesinmu, atau untuk debugging.
+# ============================================================================
+
+# Contoh 1: lewati satu job yang tool-nya belum kamu pasang (mis. govulncheck).
+pre-push:
+  jobs:
+    - name: govulncheck
+      skip: true
+
+# Contoh 2: tampilkan output lebih verbose saat debugging hook.
+output:
+  - meta
+  - summary
+  - success
+  - failure
+  - execution
+  - execution_out

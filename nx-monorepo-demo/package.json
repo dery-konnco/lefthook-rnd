@@ -1,0 +1,17 @@
+{
+  "name": "nx-monorepo-demo",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "prepare": "lefthook install"
+  },
+  "devDependencies": {
+    "@nx/expo": "^20.0.0",
+    "@nx/react": "^20.0.0",
+    "eslint": "^9.9.0",
+    "lefthook": "^2.1.9",
+    "nx": "^20.0.0",
+    "prettier": "^3.3.0",
+    "typescript": "^5.5.0"
+  }
+}

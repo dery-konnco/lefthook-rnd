@@ -1,0 +1,54 @@
+# ============================================================================
+#  Lefthook — NX Monorepo (web + mobile)  ·  JS/TS-only
+#  Repo ini murni JS/TS. Backend Go ada di REPO TERPISAH (lihat ../go-service-demo).
+#
+#  CATATAN: perintah di bawah STAND-IN agar bisa langsung didemokan.
+#  Ganti ke perintah PRODUKSI di komentar tiap job saat dipakai nyata.
+# ============================================================================
+min_version: "2.1.0"
+assert_lefthook_installed: true
+output:
+  - meta
+  - summary
+  - failure
+colors: true
+
+pre-commit:
+  parallel: true
+  skip:
+    - merge
+    - rebase
+    - run: test -n "$CI"
+  jobs:
+    # Berlaku untuk apps/web & apps/mobile.
+    # PRODUKSI: pnpm nx affected -t lint --files={staged_files}
+    #           pnpm prettier --write {staged_files}
+    - name: lint-format
+      glob: "*.{ts,tsx,js,jsx}"
+      run: |
+        bad=0
+        for f in {staged_files}; do
+          sed -i '' -E 's/ +$//' "$f"
+          grep -nF 'debugger' "$f" >/dev/null 2>&1 && { echo "eslint(sim): $f ada 'debugger'"; bad=1; }
+        done
+        exit $bad
+      stage_fixed: true
+      tags: [js]
+
+# Repo murni JS → boleh pakai commitlint (Node). Di sini shell agar zero-config.
+commit-msg:
+  jobs:
+    - name: conventional-commit
+      run: bash .lefthook/commit-msg-conventional.sh {1}
+
+pre-push:
+  parallel: true
+  skip:
+    - run: test -n "$CI"
+  jobs:
+    # PRODUKSI: pnpm nx affected -t test typecheck
+    - name: verify
+      glob: "*.{ts,tsx,js,jsx}"
+      run: |
+        echo "nx affected test/typecheck(sim) OK"
+      tags: [js]

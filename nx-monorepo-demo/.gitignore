@@ -1,0 +1,9 @@
+node_modules
+dist
+.nx/cache
+.nx/workspace-data
+tmp
+# override lokal lefthook (per-developer)
+lefthook-local.yml
+# Go
+apps/api/bin
