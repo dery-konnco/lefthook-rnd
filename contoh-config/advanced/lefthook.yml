@@ -1,0 +1,96 @@
+# ============================================================================
+#  Lefthook — POLA ADVANCE (bukan standar fmt/lint/test biasa)
+#  Semua sudah divalidasi `lefthook validate`.
+# ============================================================================
+min_version: "2.1.0"
+assert_lefthook_installed: true
+colors: true
+output:
+  - summary
+  - failure
+
+# (opsional) Aturan bersama SATU sumber kebenaran untuk banyak repo.
+# Ganti aturan sekali di repo standar → semua repo ikut.
+# remotes:
+#   - git_url: https://github.com/org/dev-standards
+#     ref: v1
+#     configs:
+#       - lefthook/base.yml
+
+pre-commit:
+  parallel: true
+  jobs:
+    # (1) AUTO-FIX + re-stage — perbaiki, jangan cuma menyalahkan
+    - name: autofix
+      glob: "*.{ts,tsx,js,jsx}"
+      run: pnpm eslint --fix {staged_files}
+      stage_fixed: true
+
+    # (2) SECRET SCANNING — cegah token/kunci ikut ter-commit
+    - name: secrets
+      run: gitleaks protect --staged --no-banner
+      tags: [security]
+      fail_text: "Terdeteksi kemungkinan secret. Bersihkan sebelum commit."
+
+    # (3) MONOREPO: hanya PROJECT yang berubah (nx affected), bukan seluruh repo
+    - name: affected-lint
+      glob: "*.{ts,tsx}"
+      run: pnpm nx affected -t lint --files={staged_files}
+
+    # (4) file_types: hanya file executable (mis. cek shebang skrip)
+    - name: shell-executable
+      glob: "*.sh"
+      file_types: [executable]
+      run: shellcheck {staged_files}
+      tags: [shell]
+
+pre-push:
+  parallel: true
+  jobs:
+    # (5) SCOPED KE BASE BRANCH — lint file yang beda dari origin/main,
+    #     bukan cuma yang di-stage. Pakai `files:` custom → {files}.
+    - name: typecheck-changed
+      files: git diff --name-only --diff-filter=d origin/main...HEAD
+      glob: "*.{ts,tsx}"
+      run: pnpm tsc --noEmit
+
+    # (6) SKIP KONDISIONAL — test berat hanya kalau BUKAN branch WIP
+    - name: heavy-test
+      run: pnpm nx affected -t test --base=origin/main
+      skip:
+        - ref: wip/*
+
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: pnpm commitlint --edit {1}
+
+# ============================================================================
+#  CUSTOM HOOKS — bukan git hook; dijalankan MANUAL: `lefthook run <nama>`
+# ============================================================================
+
+# `lefthook run fix` → rapikan SEMUA file sekaligus (bukan cuma staged)
+fix:
+  jobs:
+    - name: format-all
+      glob: "*.{ts,tsx,js,jsx,json,md,css}"
+      run: pnpm prettier --write {all_files}
+    - name: lint-fix-all
+      run: pnpm eslint --fix .
+
+# `lefthook run ci` → satu sumber aturan yang sama dipakai lokal & CI
+ci:
+  parallel: true
+  jobs:
+    - name: lint
+      run: pnpm nx run-many -t lint
+    - name: test
+      run: pnpm nx run-many -t test
+
+# `lefthook run cz` → commit interaktif (butuh TTY)
+cz:
+  jobs:
+    - name: commitizen
+      run: pnpm cz
+      interactive: true
+      use_stdin: true
