@@ -7,6 +7,11 @@
 
 Dokumen ini punya dua bagian: **A. Kenapa** (untuk stakeholder) dan **B. Cara Pakai** (untuk engineer).
 
+**Contoh code (GitHub):** https://github.com/dery-konnco/lefthook-rnd
+- Monorepo web + mobile (JS): https://github.com/dery-konnco/lefthook-rnd/tree/main/nx-monorepo-demo
+- Service Go (repo terpisah): https://github.com/dery-konnco/lefthook-rnd/tree/main/go-service-demo
+- Config siap-pakai: https://github.com/dery-konnco/lefthook-rnd/tree/main/contoh-config
+
 ---
 ---
 
